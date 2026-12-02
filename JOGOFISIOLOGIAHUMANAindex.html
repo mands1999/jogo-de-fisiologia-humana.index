@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alerta Homeostase: Protocolo Silverthorn</title>
+  <style>
+    :root {
+      --bg-dark: #060b16;
+      --bg-panel: #0e1729;
+      --bg-card: #152238;
+      --border: #273b5a;
+      --text: #eef4ff;
+      --text-muted: #9eb3d1;
+      --accent: #22d3ee;
+      --accent-2: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #10203a 0%, var(--bg-dark) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1200px;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(14, 23, 41, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #04101c;
+      font-size: 17px;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-group {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-group.active {
+      display: flex;
+    }
+
+    .hud-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hp-bar-wrap {
+      width: 100px;
+      height: 10px;
+      background: #080f1d;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #233552;
+    }
+
+    .hp-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--ok), #4ade80);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04121d;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #c084fc, #a855f7);
+      color: #090414;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* TELAS PRINCIPAIS */
+    .start-screen {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 860px) {
+      .start-screen {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: rgba(14, 23, 41, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h2 {
+      font-size: 1.32rem;
+      margin-bottom: 8px;
+    }
+
+    .card p.lead {
+      color: var(--text-muted);
+      font-size: 0.93rem;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .input-name {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-dark);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .input-name:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 520px) {
+      .level-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .level-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .level-chip.active {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    .level-chip strong {
+      display: block;
+      font-size: 0.88rem;
+      margin-bottom: 2px;
+    }
+
+    .level-chip small {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      line-height: 1.3;
+      display: block;
+    }
+
+    .topics-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .topics-box strong {
+      color: var(--text);
+    }
+
+    .start-btn-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .start-btn-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* TELA DE RESUMOS E CONCEITOS */
+    .study-screen {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .study-screen.active {
+      display: flex;
+    }
+
+    .study-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+
+    .study-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .study-search {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-dark);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .study-search:focus {
+      border-color: var(--accent);
+    }
+
+    .study-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .study-tab {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .study-tab.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    .study-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .study-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .study-card {
+      background: rgba(14, 23, 41, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .study-card-tag {
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+
+    .study-card h3 {
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .study-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .study-card ul {
+      margin-left: 16px;
+      font-size: 0.85rem;
+      color: #d6e4f7;
+      line-height: 1.5;
+    }
+
+    .study-card li {
+      margin-bottom: 4px;
+    }
+
+    /* ARENA DO JOGO */
+    .game-arena {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .game-arena.active {
+      display: flex;
+    }
+
+    .mission-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mission-text strong {
+      color: var(--accent);
+      font-size: 0.95rem;
+      display: block;
+    }
+
+    .mission-text span {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      background: #050a14;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1120 / 680;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .dpad {
+      display: none;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .dpad {
+        display: grid;
+      }
+    }
+
+    .dpad button {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    /* MODAL DE ENIGMA */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.8);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .modal h3 {
+      font-size: 1.18rem;
+      margin-bottom: 10px;
+    }
+
+    .scenario-box {
+      background: var(--bg-card);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .clues-list {
+      background: #0b1323;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .clues-list li {
+      margin-left: 16px;
+      margin-bottom: 4px;
+    }
+
+    .options-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .option-btn {
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      line-height: 1.38;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .option-btn.correct {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.18);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .feedback-box {
+      display: none;
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .feedback-box.err {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    /* RANKING E MURAL */
+    .social-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .social-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(39, 59, 90, 0.6);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .comment-form input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-dark);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .comments-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .comment-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+    }
+
+    .comment-item strong {
+      color: var(--accent);
+    }
+
+    .comment-item span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Φ</div>
+      <div>
+        <h1>Alerta Homeostase</h1>
+        <span>Protocolo Silverthorn • Laboratório 2D & Compêndio</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div class="hud-group" id="hud">
+        <div class="hud-pill">
+          <span>Agente:</span>
+          <strong id="hudPlayer">-</strong>
+        </div>
+        <div class="hud-pill">
+          <span>Homeostasia</span>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar" id="hpBar"></div>
+          </div>
+          <strong id="hpText">100%</strong>
+        </div>
+        <div class="hud-pill">
+          <span>Pontos:</span>
+          <strong id="scoreText">0</strong>
+        </div>
+        <div class="hud-pill">
+          <span>Casos:</span>
+          <strong id="progressText">0/0</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-purple btn-sm" id="btnOpenStudyTop">📚 Resumos e Conceitos</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnSound">🔊 Som</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnBackHomeTop" style="display: none;">🏠 Menu Inicial</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TELA INICIAL -->
+    <section class="start-screen" id="startScreen">
+      <div class="card">
+        <h2>Investigue sabotagens e salve a homeostasia</h2>
+        <p class="lead">
+          RPG 2D individual inspirado em jogos de investigação e na visão integrativa de <em>Silverthorn</em>.
+          Explore o laboratório fisiológico com seu avatar, revise conceitos antes ou depois das partidas e resolva crises clínicas.
+        </p>
+
+        <label class="field-label" for="playerName">Nome do personagem</label>
+        <input
+          type="text"
+          id="playerName"
+          class="input-name"
+          placeholder="Ex.: Dra. Amanda, ExploradorX..."
+          maxlength="24"
+        />
+
+        <label class="field-label">Dificuldade progressiva (ponto de partida)</label>
+        <div class="level-grid" id="levelSelector">
+          <button type="button" class="level-chip active" data-start-diff="1">
+            <strong>Nível 1 • Triagem</strong>
+            <small>Eixos hormonais, feedback e conceitos básicos.</small>
+          </button>
+          <button type="button" class="level-chip" data-start-diff="2">
+            <strong>Nível 2 • Bancada</strong>
+            <small>Pressão arterial, oximetria, gases e enzimas.</small>
+          </button>
+          <button type="button" class="level-chip" data-start-diff="3">
+            <strong>Nível 3 • Investigação</strong>
+            <small>Sabotagens clínicas e diferenciação de falhas.</small>
+          </button>
+          <button type="button" class="level-chip" data-start-diff="4">
+            <strong>Nível 4 • Colapso</strong>
+            <small>Desafios integrados de múltiplos sistemas.</small>
+          </button>
+        </div>
+
+        <div class="topics-box">
+          <strong>Assuntos cobertos:</strong> Introdução ao Sistema Endócrino, eixo hipotálamo-hipofisário, glândulas e disfunções, reprodutor masculino e feminino, digestório, cardiovascular e aferição de PA, respiratório e oximetria, e sistema excretor.
+        </div>
+
+        <div class="start-btn-row">
+          <button type="button" class="btn" id="btnStart" style="padding: 12px;">
+            🚀 Entrar no Laboratório
+          </button>
+          <button type="button" class="btn btn-purple" id="btnStudyStart" style="padding: 12px;">
+            📚 Revisar Resumos
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Comandos e Dinâmica do Laboratório</h2>
+        <p class="lead">
+          Controle seu avatar pelo complexo laboratorial dividido em 4 alas conectadas à Central de Homeostasia.
+        </p>
+        <div class="clues-list" style="margin-bottom: 0;">
+          <ul style="line-height: 1.65;">
+            <li><strong>WASD ou Setas:</strong> movimentar o avatar pelas salas do laboratório.</li>
+            <li><strong>E ou Espaço:</strong> inspecionar terminais de investigação e nódulos clínicos.</li>
+            <li><strong>📚 Resumos e Conceitos:</strong> abre o guia completo a qualquer momento (inclusive no meio do jogo, sem perder seu progresso).</li>
+            <li><strong>🏠 Menu Inicial:</strong> retorna à tela principal sempre que desejar reiniciar ou trocar de nível.</li>
+            <li><strong>Progressão:</strong> resolva todos os terminais de uma fase para liberar a próxima dificuldade.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA DE RESUMOS E CONCEITOS -->
+    <section class="study-screen" id="studyScreen">
+      <div class="study-header">
+        <div>
+          <h2 style="font-size: 1.25rem; margin-bottom: 4px;">Compêndio de Fisiologia • Revisão Rápida (Base Silverthorn)</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Consulte os principais conceitos, mecanismos e parâmetros cobrados antes ou depois das partidas.
+          </p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="btn btn-sm" id="btnResumeGame" style="display: none;">▶ Voltar para a Partida</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnStudyToMenu">🏠 Voltar ao Menu Inicial</button>
+        </div>
+      </div>
+
+      <div class="study-controls">
+        <input
+          type="text"
+          id="studySearch"
+          class="study-search"
+          placeholder="Buscar conceito (ex.: TSH, Korotkoff, Bohr, néfron, SRY, pepsina...)"
+        />
+        <div class="study-tabs" id="studyTabs">
+          <button type="button" class="study-tab active" data-cat="todos">Todos</button>
+          <button type="button" class="study-tab" data-cat="endocrino">Endócrino</button>
+          <button type="button" class="study-tab" data-cat="reprodutor">Reprodutor</button>
+          <button type="button" class="study-tab" data-cat="cardio_resp">Cardio & Resp (PA/Oximetria)</button>
+          <button type="button" class="study-tab" data-cat="digest_excret">Digestório & Excretor</button>
+        </div>
+      </div>
+
+      <div class="study-grid" id="studyGrid"></div>
+    </section>
+
+    <!-- ARENA 2D DO LABORATÓRIO -->
+    <section class="game-arena" id="gameArena">
+      <div class="mission-banner">
+        <div class="mission-text">
+          <strong id="sectorTitle">Setor Ativo</strong>
+          <span id="sectorDesc">Movimente seu avatar até um terminal brilhante e pressione E para investigar.</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <div id="difficultyBadge" class="hud-pill">Dificuldade: Nível 1</div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnArenaBackMenu">🏠 Menu Inicial</button>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas id="gameCanvas" width="1120" height="680"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <div>
+          Controles: <strong>WASD / Setas</strong> para andar • <strong>E / Espaço</strong> para interagir • <strong>📚 Resumos</strong> para consultar teoria
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="btn btn-sm" id="btnInteractMobile">Interagir (E)</button>
+          <div class="dpad">
+            <div></div>
+            <button type="button" data-dir="up">▲</button>
+            <div></div>
+            <button type="button" data-dir="left">◀</button>
+            <button type="button" data-dir="down">▼</button>
+            <button type="button" data-dir="right">▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RANKING E MURAL DE COMENTÁRIOS -->
+    <section class="social-grid" id="socialSection">
+      <div class="card">
+        <h3 style="margin-bottom: 10px;">Ranking dos Jogadores</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Jogador</th>
+              <th>Nível</th>
+              <th>Pontos</th>
+            </tr>
+          </thead>
+          <tbody id="rankingBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom: 10px;">Mural de Comentários da Turma</h3>
+        <form class="comment-form" id="commentForm">
+          <input type="text" id="commentInput" placeholder="Deixe um comentário ou dica sobre o jogo..." maxlength="140" />
+          <button type="submit" class="btn btn-sm">Enviar</button>
+        </form>
+        <div class="comments-feed" id="commentsFeed"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE CASO CLÍNICO / ENIGMA -->
+  <div class="modal-backdrop" id="caseModal">
+    <div class="modal">
+      <div class="modal-tag" id="caseTag">Investigação</div>
+      <h3 id="caseTitle">Título do Caso</h3>
+      <div class="scenario-box" id="caseScenario"></div>
+      <div class="clues-list">
+        <strong>Indícios coletados no setor:</strong>
+        <ul id="caseClues"></ul>
+      </div>
+      <div class="options-stack" id="caseOptions"></div>
+      <div class="feedback-box" id="caseFeedback"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-purple btn-sm" id="btnCaseConsultStudy">📚 Consultar Resumo</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseCase">Fechar</button>
+        <button type="button" class="btn btn-sm" id="btnNextCase" style="display: none;">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // --- ÁUDIO SINTETIZADO ---
+      const SoundFX = (() => {
+        let enabled = true;
+        let ctx = null;
+
+        function ensureCtx() {
+          try {
+            if (!ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) ctx = new AudioCtx();
+            }
+            if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+          } catch (_) {}
+        }
+
+        function playTone(freq, duration = 0.14, type = "sine", gainVal = 0.08) {
+          if (!enabled) return;
+          ensureCtx();
+          if (!ctx) return;
+          try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.value = gainVal;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+            osc.stop(ctx.currentTime + duration);
+          } catch (_) {}
+        }
+
+        return {
+          toggle() {
+            enabled = !enabled;
+            return enabled;
+          },
+          ok() {
+            playTone(587.33, 0.12, "triangle", 0.09);
+            setTimeout(() => playTone(880, 0.18, "triangle", 0.09), 90);
+          },
+          err() {
+            playTone(210, 0.18, "sawtooth", 0.08);
+            setTimeout(() => playTone(155, 0.24, "sawtooth", 0.08), 110);
+          },
+          step() {
+            playTone(320, 0.035, "sine", 0.02);
+          }
+        };
+      })();
+
+      // --- COMPÊNDIO DE RESUMOS E CONCEITOS (BASE SILVERTHORN) ---
+      const STUDY_TOPICS = [
+        {
+          cat: "endocrino",
+          tag: "Sistema Endócrino • Introdução",
+          title: "Natureza Química dos Hormônios e Receptores",
+          summary: "Hormônios são mensageiros químicos secretados no sangue que atuam em células-alvo portadoras de receptores específicos.",
+          bullets: [
+            "Peptídicos/Proteicos: hidrossolúveis, circulam livres no plasma, ligam-se a receptores de membrana e ativam segundos mensageiros (AMPc, IP3/DAG) com resposta rápida.",
+            "Esteroides (derivados do colesterol) e Tireoidianos: lipofílicos, circulam ligados a proteínas transportadoras, atravessam a membrana e ligam-se a receptores intracelulares (regulação gênica).",
+            "Retroalimentação (Feedback): a negativa estabiliza a variável regulada (ex.: T3/T4 inibindo TRH e TSH); a positiva amplifica o sinal até um evento final (ex.: pico pré-ovulatório de LH ou ocitocina no parto)."
+          ]
+        },
+        {
+          cat: "endocrino",
+          tag: "Eixo Hipotálamo-Hipófise",
+          title: "Neuro-hipófise vs. Adeno-hipófise e Sistema Porta",
+          summary: "O hipotálamo integra sinais neurais e controla a hipófise por duas vias distintas.",
+          bullets: [
+            "Neuro-hipófise (posterior): extensão neural que armazena e libera ocitocina e vasopressina (ADH), sintetizadas nos núcleos supraóptico e paraventricular.",
+            "Adeno-hipófise (anterior): glândula endócrina verdadeira controlada por neuro-hormônios hipotalâmicos (TRH, CRH, GnRH, GHRH, somatostatina, dopamina) via sistema porta hipotalâmico-hipofisário.",
+            "Eixos tróficos principais: CRH → ACTH → Cortisol; TRH → TSH → T3/T4; GnRH → LH/FSH → Esteroides sexuais."
+          ]
+        },
+        {
+          cat: "endocrino",
+          tag: "Glândulas & Disfunções",
+          title: "Diagnóstico de Patologias Primárias, Secundárias e Terciárias",
+          summary: "Analisar o hormônio periférico junto ao trófico permite localizar onde está a falha na alça.",
+          bullets: [
+            "Disfunção Primária: defeito na última glândula endócrina (ex.: Doença de Graves = anticorpos estimulam receptor de TSH → T3/T4 altos e TSH suprimido; Tireoidite de Hashimoto = T3/T4 baixos e TSH elevado).",
+            "Disfunção Secundária: defeito na adeno-hipófise (ex.: adenoma hipofisário secretor de ACTH → cortisol alto com CRH suprimido).",
+            "Disfunção Terciária: alteração no hipotálamo. Também existem falhas no receptor tecidual (ex.: Diabetes Mellitus tipo 2 por resistência à insulina)."
+          ]
+        },
+        {
+          cat: "reprodutor",
+          tag: "Reprodutor Masculino & Feminino",
+          title: "Diferenciação Sexual e Controle Hormonal Masculino",
+          summary: "A determinação cromossômica (XX ou XY) orienta a diferenciação gonadal e das vias genitais.",
+          bullets: [
+            "Gene SRY (cromossomo Y): induz a formação dos testículos. Células de Sertoli secretam AMH (regride ductos de Müller); células de Leydig secretam testosterona (desenvolve ductos de Wolff).",
+            "Na ausência de SRY e testosterona/AMH, a gônada diferencia-se em ovário, os ductos de Wolff regridem e os ductos de Müller originam tubas uterinas, útero e porção superior da vagina.",
+            "No adulto masculino: LH estimula Leydig (testosterona); FSH e testosterona atuam em Sertoli sustentando a espermatogênese; inibina faz feedback negativo seletivo sobre FSH."
+          ]
+        },
+        {
+          cat: "reprodutor",
+          tag: "Ciclo Ovariano e Uterino",
+          title: "Fases do Ciclo Menstrual e Virada de Feedback",
+          summary: "O ciclo médio de 28 dias coordena a maturação folicular nos ovários com a preparação endometrial no útero.",
+          bullets: [
+            "Fase Folicular (ovário) / Proliferativa (útero): FSH recruta folículos; células da granulosa secretam estrogênio, que espessa o endométrio e mantém feedback negativo sobre LH/FSH.",
+            "Ovulação (~dia 14): níveis altos e sustentados de estradiol mudam o sinal para retroalimentação positiva, disparando o pico de LH que rompe o folículo maduro.",
+            "Fase Lútea (ovário) / Secretora (útero): corpo lúteo secreta progesterona e estrogênio. Sem fecundação/hCG, o corpo lúteo degenera após ~14 dias, a progesterona cai e ocorre a menstruação."
+          ]
+        },
+        {
+          cat: "cardio_resp",
+          tag: "Cardiovascular & Prática de PA",
+          title: "Ciclo Cardíaco, Débito Cardíaco e Pressão Arterial",
+          summary: "O coração atua como duas bombas em série mantendo o gradiente de pressão que impulsiona o fluxo sanguíneo.",
+          bullets: [
+            "Débito Cardíaco (DC = FC × Volume Sistólico): depende do retorno venoso (Lei de Frank-Starling), contratilidade simpática e pós-carga.",
+            "Pressão Arterial Média: PAM ≈ PAD + 1/3(PAS − PAD), determinada por DC × Resistência Periférica Total (RPT).",
+            "Prática de Esfigmomanometria: ao desinflar o manguito, o 1º som de Korotkoff (fluxo turbulento) indica a Pressão Sistólica (PAS) e o desaparecimento dos sons (fluxo laminar) indica a Pressão Diastólica (PAD)."
+          ]
+        },
+        {
+          cat: "cardio_resp",
+          tag: "Respiratório & Prática de Oximetria",
+          title: "Mecânica Ventilatória, Transporte de Gases e Efeito Bohr",
+          summary: "A ventilação pulmonar e a perfusão capilar garantem a troca de O2 e CO2 por difusão simples.",
+          bullets: [
+            "Mecânica: na inspiração, a contração do diafragma aumenta o volume torácico, reduzindo a pressão intrapleural e alveolar abaixo da atmosférica (Lei de Boyle).",
+            "Transporte de O2 e Oximetria: ~98% do O2 viaja ligado à hemoglobina (HbO2). O oxímetro estima a SpO2 pela absorção diferencial de luz vermelha e infravermelha (valores normais ~95–100%).",
+            "Efeito Bohr: aumento de CO2, queda de pH (mais H+) ou elevação da temperatura deslocam a curva da hemoglobina para a direita, reduzindo sua afinidade pelo O2 e facilitando a entrega nos tecidos ativos."
+          ]
+        },
+        {
+          cat: "digest_excret",
+          tag: "Sistema Digestório",
+          title: "Motilidade, Secreções Enzimáticas e Absorção",
+          summary: "O trato GI transforma macromoléculas em unidades absorvíveis enquanto protege sua própria mucosa.",
+          bullets: [
+            "Estômago: células parietais secretam HCl (ativa pepsinogênio em pepsina) e fator intrínseco (essencial para absorver vitamina B12 no íleo); células mucosas secretam muco e HCO3−.",
+            "Duodeno e Pâncreas: secretina estimula secreção de HCO3− pancreático (neutraliza o quimo ácido); CCK estimula enzimas pancreáticas e contração da vesícula biliar (sais biliares emulsificam lipídios).",
+            "Zimogênios: a enteropeptidase da borda em escova ativa o tripsinogênio em tripsina, que ativa quimotripsinogênio e outras proteases."
+          ]
+        },
+        {
+          cat: "digest_excret",
+          tag: "Sistema Excretor & Equilíbrio Hidroeletrolítico",
+          title: "Filtração, Reabsorção, Secreção, SRAA e Equilíbrio Acidobásico",
+          summary: "Os rins regulam volume, osmolaridade, composição iônica e pH do líquido extracelular.",
+          bullets: [
+            "Processos Renais: Excreção = Filtração − Reabsorção + Secreção. A barreira glomerular retém células e proteínas grandes (albumina).",
+            "Regulação Hormonal: Vasopressina (ADH) insere aquaporinas-2 no ducto coletor reabsorvendo água livre; Aldosterona (via SRAA) aumenta reabsorção de Na+ e secreção de K+ no néfron distal.",
+            "Equilíbrio Acidobásico (pH ~7,40): acidose metabólica ativa hiperventilação compensatória (elimina CO2) e excreção renal de H+ com geração/reabsorção de HCO3−."
+          ]
+        }
+      ];
+
+      // --- BANCO DE CASOS PROGRESSIVOS (POSICIONADOS NO LABORATÓRIO 1120x680) ---
+      const CASES_BY_DIFF = {
+        1: [
+          {
+            id: "d1_endo_1",
+            sector: "Ala I • Torre Neuroendócrina",
+            x: 245,
+            y: 175,
+            color: "#22d3ee",
+            label: "Eixo H-H",
+            title: "Alarme na Adeno-hipófise",
+            scenario: "Um sensor endócrino detecta queda persistente de hormônios tireoidianos livres no sangue, mas o TSH permanece baixo e não responde ao TRH exógeno.",
+            clues: [
+              "Hormônios lipofílicos atravessam membranas e ligam-se a receptores intracelulares.",
+              "Eixos neuroendócrinos usam retroalimentação negativa para estabilizar a secreção."
+            ],
+            options: [
+              "Falha hipofisária secundária ou resistência no nível da adeno-hipófise ao estímulo do TRH.",
+              "Excesso de iodo na dieta bloqueando exclusivamente os receptores do hipotálamo.",
+              "Retroalimentação positiva estimulando a tireoide a liberar mais T4."
+            ],
+            correct: 0,
+            explanation: "Quando o TSH não sobe mesmo diante de T3/T4 baixos e estímulo de TRH, há comprometimento da resposta adeno-hipofisária (disfunção secundária)."
+          },
+          {
+            id: "d1_repr_1",
+            sector: "Ala II • Câmara da Perpetuação",
+            x: 875,
+            y: 175,
+            color: "#f472b6",
+            label: "Diferenciação",
+            title: "Sinalização Gonadal Inicial",
+            scenario: "Durante o desenvolvimento embrionário, um feto apresenta expressão funcional do gene SRY e secreção normal de testosterona e hormônio antimülleriano (AMH).",
+            clues: [
+              "Testosterona promove o desenvolvimento dos ductos mesonéfricos (de Wolff).",
+              "O AMH causa a regressão dos ductos paramesonéfricos (de Müller)."
+            ],
+            options: [
+              "Desenvolvimento dos ductos de Wolff e regressão dos ductos de Müller.",
+              "Persistência simultânea de útero, tubas uterinas e epidídimo funcionais.",
+              "Ausência de diferenciação gonadal por falta de gonadotrofinas maternas."
+            ],
+            correct: 0,
+            explanation: "A testosterona sustenta os ductos de Wolff (vias genitais masculinas) enquanto o AMH promove a regressão dos ductos de Müller."
+          },
+          {
+            id: "d1_card_1",
+            sector: "Ala III • Estação Cardiopulmonar",
+            x: 245,
+            y: 505,
+            color: "#fb7185",
+            label: "Ciclo Cardíaco",
+            title: "Valvas e Fluxo Unidirecional",
+            scenario: "No início da sístole ventricular, a pressão dentro dos ventrículos supera a pressão atrial, mas ainda não supera a pressão na aorta e no tronco pulmonar.",
+            clues: [
+              "O fechamento das valvas atrioventriculares gera a 1ª bulha cardíaca (B1).",
+              "As valvas semilunares abrem-se quando a pressão ventricular ultrapassa a arterial."
+            ],
+            options: [
+              "As valvas atrioventriculares se fecham e as semilunares permanecem fechadas (contração isovolumétrica).",
+              "As valvas semilunares se abrem e ocorre o enchimento ventricular rápido.",
+              "Todas as valvas permanecem abertas para equalizar as pressões."
+            ],
+            correct: 0,
+            explanation: "Assim que a pressão ventricular excede a atrial, as valvas AV fecham-se; enquanto não supera a pressão arterial, as semilunares seguem fechadas."
+          },
+          {
+            id: "d1_dig_1",
+            sector: "Ala IV • Complexo Digestório-Excretor",
+            x: 875,
+            y: 505,
+            color: "#34d399",
+            label: "Néfron & Filtração",
+            title: "Triagem no Corpúsculo Renal",
+            scenario: "Um exame de ultrafiltrado glomerular mostra ausência de albumina e eritrócitos, mas presença de glicose, aminoácidos e íons filtrados livremente.",
+            clues: [
+              "A barreira de filtração inclui endotélio fenestrado, lâmina basal e podócitos.",
+              "Proteínas plasmáticas grandes ficam retidas no capilar glomerular."
+            ],
+            options: [
+              "Integridade da barreira de filtração glomerular para macromoléculas e células.",
+              "Sabotagem na secreção tubular proximal impedindo a passagem de glicose.",
+              "Aumento da pressão coloidosmótica da cápsula de Bowman."
+            ],
+            correct: 0,
+            explanation: "A membrana de filtração impede a passagem de células sanguíneas e grandes proteínas como a albumina, filtrando solutos pequenos."
+          }
+        ],
+        2: [
+          {
+            id: "d2_card_pa",
+            sector: "Ala III • Bancada de Pressão Arterial",
+            x: 245,
+            y: 175,
+            color: "#fb7185",
+            label: "Prática: PA",
+            title: "Aferição da Pressão Arterial",
+            scenario: "Durante a prática de esfigmomanometria no braço esquerdo, o manguito é esvaziado gradualmente. Os sons de Korotkoff surgem em 120 mmHg e desaparecem em 80 mmHg.",
+            clues: [
+              "A pressão arterial média (PAM) depende do débito cardíaco (DC) e da resistência periférica total (RPT).",
+              "Sons audíveis ocorrem quando o fluxo volta a turbilhonar sob compressão parcial."
+            ],
+            options: [
+              "Pressão sistólica de 120 mmHg, diastólica de 80 mmHg e PAM próxima de ~93 mmHg.",
+              "Pressão sistólica de 80 mmHg, diastólica de 120 mmHg e ausência de resistência vascular.",
+              "O desaparecimento do som indica o início da contração atrial."
+            ],
+            correct: 0,
+            explanation: "O primeiro som marca a pressão sistólica (120 mmHg) e o desaparecimento final corresponde à diastólica (80 mmHg); PAM ≈ PAD + 1/3(PAS − PAD) ≈ 93 mmHg."
+          },
+          {
+            id: "d2_resp_ox",
+            sector: "Ala III • Bancada de Oximetria",
+            x: 875,
+            y: 175,
+            color: "#38bdf8",
+            label: "Prática: Oximetria",
+            title: "Oximetria de Pulso e Curva de O2",
+            scenario: "Na aula prática de oximetria, um voluntário apresenta SpO2 de 98% em repouso. Em tecido muscular metabolicamente ativo com pH mais baixo e maior PCO2, o O2 é mais facilmente liberado.",
+            clues: [
+              "O oxímetro de pulso estima a saturação da hemoglobina por absorção de luz vermelha e infravermelha.",
+              "Queda de pH e aumento de CO2 deslocam a curva de dissociação para a direita (Efeito Bohr)."
+            ],
+            options: [
+              "A menor afinidade da hemoglobina em tecidos ativos favorece a descarga de O2 onde ele é necessário.",
+              "O aumento de CO2 eleva o pH e impede a liberação de O2 nos músculos.",
+              "A oximetria mede diretamente a pressão parcial de CO2 dissolvido no plasma."
+            ],
+            correct: 0,
+            explanation: "Nos tecidos ativos, maior CO2, H+ (menor pH) e temperatura reduzem a afinidade da Hb pelo O2 (desvio à direita), facilitando a entrega de oxigênio."
+          },
+          {
+            id: "d2_dig_enz",
+            sector: "Ala IV • Bancada Enzimática GI",
+            x: 245,
+            y: 505,
+            color: "#34d399",
+            label: "Zimogênios GI",
+            title: "Ativação Enzimática no Duodeno",
+            scenario: "O pâncreas exócrino secreta enzimas proteolíticas em forma inativa (zimogênios) no lúmen duodenal para evitar autodigestão pancreática.",
+            clues: [
+              "A enteropeptidase (enterocinase) da borda em escova ativa o tripsinogênio.",
+              "A tripsina ativa então outros zimogênios pancreáticos."
+            ],
+            options: [
+              "A enteropeptidase converte tripsinogênio em tripsina, que ativa quimotripsinogênio e procarboxipeptidase.",
+              "O suco gástrico com pH neutro converte diretamente a amilase em pepsina.",
+              "A bile atua como enzima proteolítica clivando ligações peptídicas."
+            ],
+            correct: 0,
+            explanation: "No lúmen intestinal, a enteropeptidase ativa o tripsinogênio em tripsina, desencadeando a ativação em cascata das demais proteases."
+          },
+          {
+            id: "d2_endo_2",
+            sector: "Ala II • Painel Ovariano",
+            x: 875,
+            y: 505,
+            color: "#22d3ee",
+            label: "Ciclo Feminino",
+            title: "Virada de Feedback no Ciclo Ovariano",
+            scenario: "Próximo ao meio do ciclo menstrual, o folículo maduro eleva rapidamente os níveis de estradiol, desencadeando um pico abrupto de LH.",
+            clues: [
+              "Na maior parte do ciclo, o estrogênio exerce retroalimentação negativa sobre LH/FSH.",
+              "Concentrações elevadas e sustentadas de estrogênio pré-ovulatório passam a exercer feedback positivo."
+            ],
+            options: [
+              "A retroalimentação positiva do estradiol elevado dispara o pico de LH que induz a ovulação.",
+              "O pico de LH ocorre porque a progesterona atinge seu valor máximo antes da ovulação.",
+              "A ovulação acontece antes de qualquer alteração nas gonadotrofinas."
+            ],
+            correct: 0,
+            explanation: "O estrogênio alto sustentado no fim da fase folicular muda o sinal sobre o eixo H-H para retroalimentação positiva, gerando o pico de LH."
+          }
+        ],
+        3: [
+          {
+            id: "d3_endo_graves",
+            sector: "Ala I • Contenção Tireoidiana",
+            x: 245,
+            y: 175,
+            color: "#a855f7",
+            label: "Caso Clínico",
+            title: "Sabotagem Autoimune na Tireoide",
+            scenario: "Paciente relata intolerância ao calor, taquicardia e perda de peso. Os exames mostram T3 e T4 livres elevados e TSH suprimido, com anticorpos que estimulam o receptor de TSH.",
+            clues: [
+              "Excesso de hormônios tireoidianos aumenta a taxa metabólica basal e a sensibilidade às catecolaminas.",
+              "Imunoglobulinas estimuladoras mimetizam o ligante natural no receptor."
+            ],
+            options: [
+              "Hipertireoidismo primário compatível com doença de Graves, com supressão do TSH por feedback negativo.",
+              "Hipotireoidismo secundário por deficiência de TRH hipotalâmico.",
+              "Deficiência de iodo impedindo a síntese de hormônios tireoidianos."
+            ],
+            correct: 0,
+            explanation: "Anticorpos estimuladores do receptor de TSH elevam T3/T4 (hipertireoidismo), e o excesso hormonal inibe a secreção de TSH via retroalimentação negativa."
+          },
+          {
+            id: "d3_dig_ulcera",
+            sector: "Ala IV • Cápsula Gástrica",
+            x: 875,
+            y: 175,
+            color: "#f59e0b",
+            label: "Caso GI",
+            title: "Barreira Mucosa e Secreção Gástrica",
+            scenario: "Um paciente apresenta dor epigástrica e erosão da mucosa gástrica após uso prolongado de anti-inflamatórios não esteroides (AINEs) que reduzem prostaglandinas locais.",
+            clues: [
+              "Prostaglandinas parácrinas estimulam a secreção de muco e bicarbonato e o fluxo sanguíneo mucoso.",
+              "Células parietais secretam HCl e fator intrínseco; células principais secretam pepsinogênio."
+            ],
+            options: [
+              "Queda de prostaglandinas reduz muco e HCO3- protetores, deixando o epitélio vulnerável a H+ e pepsina.",
+              "A ausência de prostaglandinas bloqueia a absorção de vitamina B12 no íleo terminal.",
+              "O estômago passa a secretar bile em excesso sobre a mucosa."
+            ],
+            correct: 0,
+            explanation: "Prostaglandinas protegem a mucosa gástrica estimulando muco, bicarbonato e perfusão local; sua redução favorece lesões ulcerosas."
+          },
+          {
+            id: "d3_repr_2",
+            sector: "Ala II • Câmara Lútea",
+            x: 245,
+            y: 505,
+            color: "#f472b6",
+            label: "Caso Reprodutor",
+            title: "Fase Lútea e Queda de Progesterona",
+            scenario: "Na segunda metade do ciclo menstrual, não ocorre fecundação. O corpo lúteo degenera após cerca de 14 dias, reduzindo progesterona e estrogênio.",
+            clues: [
+              "A progesterona estimula o endométrio secretor e inibe contrações uterinas.",
+              "A queda hormonal remove a sustentação do endométrio espessado."
+            ],
+            options: [
+              "A queda de progesterona e estrogênio leva à descamação funcional do endométrio (menstruação) e liberação do freio sobre FSH/LH.",
+              "A degeneração do corpo lúteo eleva o hCG materno e mantém o endométrio intacto.",
+              "A progesterona aumenta para induzir o pico pré-ovulatório de FSH."
+            ],
+            correct: 0,
+            explanation: "Sem hCG embrionário para manter o corpo lúteo, progesterona e estrogênio caem, provocando menstruação e novo recrutamento folicular."
+          },
+          {
+            id: "d3_resp_hipox",
+            sector: "Ala III • Câmara Alveolar",
+            x: 875,
+            y: 505,
+            color: "#38bdf8",
+            label: "Caso Respiratório",
+            title: "Ventilação, Perfusão e Troca Gasosa",
+            scenario: "Um paciente apresenta espessamento da membrana alveolocapilar e redução da complacência pulmonar, dificultando a expansão torácica e a difusão de O2.",
+            clues: [
+              "A inspiração normal exige contração do diafragma e músculos intercostais externos para reduzir a pressão alveolar abaixo da atmosférica.",
+              "A difusão de gases depende de área, gradiente de pressão parcial e espessura da barreira."
+            ],
+            options: [
+              "Aumento da espessura da barreira e menor complacência elevam o trabalho respiratório e prejudicam a oxigenação sanguínea.",
+              "A menor complacência significa que o pulmão se expande com facilidade excessiva e sem esforço.",
+              "A troca gasosa ocorre por transporte ativo dependente de ATP através do endotélio."
+            ],
+            correct: 0,
+            explanation: "Menor complacência exige maior variação de pressão para expandir os pulmões, e o espessamento da barreira reduz a difusão do O2."
+          }
+        ],
+        4: [
+          {
+            id: "d4_integ_1",
+            sector: "Reator Central • Integração Volêmica",
+            x: 560,
+            y: 165,
+            color: "#f97316",
+            label: "Colapso Volêmico",
+            title: "Desidratação, Pressão Arterial e Rim",
+            scenario: "Após vômitos e diarreia intensos, há queda do volume extracelular e da pressão arterial. O sistema renina-angiotensina-aldosterona (SRAA) e a vasopressina (ADH) são ativados.",
+            clues: [
+              "Aldosterona aumenta a reabsorção de Na+ (e água associada) no néfron distal.",
+              "ADH aumenta a permeabilidade à água via canais de aquaporina-2 nos ductos coletores."
+            ],
+            options: [
+              "A angiotensina II promove vasoconstrição e aldosterona, enquanto o ADH conserva água, tentando restaurar volume e PA.",
+              "O ADH aumenta a excreção de água livre para concentrar ainda mais o plasma.",
+              "A aldosterona inibe a reabsorção de sódio e estimula perda maciça de potássio na circulação."
+            ],
+            correct: 0,
+            explanation: "Diante de hipovolemia e queda de PA, o SRAA (angiotensina II + aldosterona) e o ADH atuam de forma integrada para reter Na+ e água."
+          },
+          {
+            id: "d4_integ_2",
+            sector: "Ala I/III • Integração Neuroendócrina",
+            x: 270,
+            y: 465,
+            color: "#22d3ee",
+            label: "Estresse & Cortisol",
+            title: "Estresse, Cortisol e Metabolismo",
+            scenario: "Sob estresse fisiológico prolongado, o eixo CRH–ACTH–cortisol é ativado, elevando o cortisol plasmático e modulando o metabolismo energético e a resposta imune.",
+            clues: [
+              "O cortisol é um glicocorticoide esteroide que mobiliza substratos energéticos e atua como anti-inflamatório.",
+              "O cortisol exerce retroalimentação negativa sobre hipotálamo e adeno-hipófise."
+            ],
+            options: [
+              "O cortisol eleva a disponibilidade de glicose/substratos energéticos, modula respostas imunes e retroalimenta negativamente o eixo CRH/ACTH.",
+              "O cortisol é um hormônio peptídico de membrana que bloqueia totalmente a gliconeogênese.",
+              "Altos níveis de cortisol estimulam o hipotálamo a secretar mais CRH continuamente."
+            ],
+            correct: 0,
+            explanation: "O cortisol (esteroide) auxilia na manutenção da glicemia durante o estresse, modula inflamação e inibe CRH e ACTH por retroalimentação negativa."
+          },
+          {
+            id: "d4_integ_3",
+            sector: "Ala III/IV • Integração Acidobásica",
+            x: 850,
+            y: 465,
+            color: "#a855f7",
+            label: "Compensação pH",
+            title: "Compensação Pulmonar e Renal do pH",
+            scenario: "Um paciente desenvolve acúmulo de ácidos metabólicos (queda do pH sanguíneo e do HCO3-). Os sistemas tampão, pulmões e rins respondem para defender a homeostasia do pH.",
+            clues: [
+              "A ventilação pode alterar a eliminação de CO2 para compensar distúrbios acidobásicos.",
+              "Os rins excretam H+ e reabsorvem/geram HCO3-."
+            ],
+            options: [
+              "A hiperventilação reduz a PCO2 para elevar o pH agudamente, enquanto os rins retêm/geram HCO3- e eliminam H+.",
+              "A hipoventilação retém CO2 para corrigir a acidose metabólica.",
+              "O pH sanguíneo normal gira em torno de 7,40 e não sofre ação tampão renal."
+            ],
+            correct: 0,
+            explanation: "Na acidose metabólica, a ventilação aumenta para eliminar CO2 agudamente, enquanto os rins excretam H+ e geram/reabsorvem HCO3−."
+          }
+        ]
+      };
+
+      // --- ESTADO DO JOGO ---
+      const state = {
+        playerName: "Investigador(a)",
+        startDiff: 1,
+        diff: 1,
+        score: 0,
+        streak: 0,
+        hp: 100,
+        solvedIds: new Set(),
+        player: {
+          x: 560,
+          y: 340,
+          speed: 3.9,
+          facing: 1, // 1 = direita, -1 = esquerda
+          walkPhase: 0,
+          moving: false
+        },
+        keys: {},
+        touchDir: null,
+        activeCase: null,
+        answeredCurrent: false,
+        running: false,
+        animId: null,
+        pulseTick: 0,
+        studyCategory: "todos",
+        studyQuery: ""
+      };
+
+      // --- ELEMENTOS DOM ---
+      const startScreen = document.getElementById("startScreen");
+      const studyScreen = document.getElementById("studyScreen");
+      const gameArena = document.getElementById("gameArena");
+      const socialSection = document.getElementById("socialSection");
+      const hud = document.getElementById("hud");
+
+      const playerNameInput = document.getElementById("playerName");
+      const levelSelector = document.getElementById("levelSelector");
+      const btnStart = document.getElementById("btnStart");
+      const btnStudyStart = document.getElementById("btnStudyStart");
+      const btnOpenStudyTop = document.getElementById("btnOpenStudyTop");
+      const btnBackHomeTop = document.getElementById("btnBackHomeTop");
+      const btnArenaBackMenu = document.getElementById("btnArenaBackMenu");
+      const btnStudyToMenu = document.getElementById("btnStudyToMenu");
+      const btnResumeGame = document.getElementById("btnResumeGame");
+      const btnSound = document.getElementById("btnSound");
+      const btnInteractMobile = document.getElementById("btnInteractMobile");
+
+      const studySearch = document.getElementById("studySearch");
+      const studyTabs = document.getElementById("studyTabs");
+      const studyGrid = document.getElementById("studyGrid");
+
+      const hudPlayer = document.getElementById("hudPlayer");
+      const hpBar = document.getElementById("hpBar");
+      const hpText = document.getElementById("hpText");
+      const scoreText = document.getElementById("scoreText");
+      const progressText = document.getElementById("progressText");
+      const sectorTitle = document.getElementById("sectorTitle");
+      const sectorDesc = document.getElementById("sectorDesc");
+      const difficultyBadge = document.getElementById("difficultyBadge");
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const caseModal = document.getElementById("caseModal");
+      const caseTag = document.getElementById("caseTag");
+      const caseTitle = document.getElementById("caseTitle");
+      const caseScenario = document.getElementById("caseScenario");
+      const caseClues = document.getElementById("caseClues");
+      const caseOptions = document.getElementById("caseOptions");
+      const caseFeedback = document.getElementById("caseFeedback");
+      const btnCaseConsultStudy = document.getElementById("btnCaseConsultStudy");
+      const btnCloseCase = document.getElementById("btnCloseCase");
+      const btnNextCase = document.getElementById("btnNextCase");
+
+      const rankingBody = document.getElementById("rankingBody");
+      const commentForm = document.getElementById("commentForm");
+      const commentInput = document.getElementById("commentInput");
+      const commentsFeed = document.getElementById("commentsFeed");
+
+      const RANK_KEY = "silverthorn_rpg_ranking_v3";
+      const COMM_KEY = "silverthorn_rpg_comments_v3";
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      // --- NAVEGAÇÃO ENTRE TELAS (MENU / JOGO / RESUMOS) ---
+      function showHomeMenu() {
+        stopGame();
+        caseModal.classList.remove("open");
+        startScreen.style.display = "grid";
+        studyScreen.classList.remove("active");
+        gameArena.classList.remove("active");
+        socialSection.style.display = "grid";
+        hud.classList.remove("active");
+        btnBackHomeTop.style.display = "none";
+        btnResumeGame.style.display = "none";
+      }
+
+      function showStudyView() {
+        caseModal.classList.remove("open");
+        startScreen.style.display = "none";
+        gameArena.classList.remove("active");
+        socialSection.style.display = "none";
+        studyScreen.classList.add("active");
+        btnBackHomeTop.style.display = "inline-block";
+        btnResumeGame.style.display = state.running ? "inline-block" : "none";
+        renderStudyCards();
+      }
+
+      function resumeActiveGame() {
+        if (!state.running) return;
+        studyScreen.classList.remove("active");
+        startScreen.style.display = "none";
+        socialSection.style.display = "grid";
+        gameArena.classList.add("active");
+        hud.classList.add("active");
+        btnBackHomeTop.style.display = "inline-block";
+        if (!state.animId) loop();
+      }
+
+      btnOpenStudyTop.addEventListener("click", showStudyView);
+      btnStudyStart.addEventListener("click", showStudyView);
+      btnCaseConsultStudy.addEventListener("click", showStudyView);
+      btnBackHomeTop.addEventListener("click", showHomeMenu);
+      btnArenaBackMenu.addEventListener("click", showHomeMenu);
+      btnStudyToMenu.addEventListener("click", showHomeMenu);
+      btnResumeGame.addEventListener("click", resumeActiveGame);
+
+      // --- RENDERIZAÇÃO DOS RESUMOS E CONCEITOS ---
+      function renderStudyCards() {
+        const q = state.studyQuery.trim().toLowerCase();
+        const filtered = STUDY_TOPICS.filter((item) => {
+          const matchCat = state.studyCategory === "todos" || item.cat === state.studyCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          const hay = (item.tag + " " + item.title + " " + item.summary + " " + item.bullets.join(" ")).toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (!filtered.length) {
+          studyGrid.innerHTML = `
+            <div class="study-card" style="grid-column: 1 / -1;">
+              <h3>Nenhum conceito encontrado</h3>
+              <p>Tente limpar a busca ou selecionar outra aba de sistema fisiológico.</p>
+            </div>
+          `;
+          return;
+        }
+
+        studyGrid.innerHTML = filtered
+          .map(
+            (item) => `
+            <article class="study-card">
+              <span class="study-card-tag">${escapeHtml(item.tag)}</span>
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.summary)}</p>
+              <ul>
+                ${item.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}
+              </ul>
+            </article>
+          `
+          )
+          .join("");
+      }
+
+      studySearch.addEventListener("input", (e) => {
+        state.studyQuery = e.target.value;
+        renderStudyCards();
+      });
+
+      studyTabs.querySelectorAll(".study-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          studyTabs.querySelectorAll(".study-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          state.studyCategory = tab.dataset.cat || "todos";
+          renderStudyCards();
+        });
+      });
+
+      // --- RANKING E COMENTÁRIOS ---
+      function loadRanking() {
+        try {
+          const raw = localStorage.getItem(RANK_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+          }
+        } catch (_) {}
+        return [
+          { name: "Referência Silverthorn", diff: 4, score: 650 },
+          { name: "Turma Fisiologia", diff: 2, score: 300 }
+        ];
+      }
+
+      function saveScore(name, diff, score) {
+        const list = loadRanking();
+        list.push({ name, diff, score, date: Date.now() });
+        list.sort((a, b) => b.score - a.score);
+        const top = list.slice(0, 8);
+        try {
+          localStorage.setItem(RANK_KEY, JSON.stringify(top));
+        } catch (_) {}
+        renderRanking();
+      }
+
+      function renderRanking() {
+        const list = loadRanking();
+        rankingBody.innerHTML = list
+          .map(
+            (item, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(item.name)}</td>
+              <td>Nível ${item.diff}</td>
+              <td><strong>${item.score}</strong></td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+
+      function loadComments() {
+        try {
+          const raw = localStorage.getItem(COMM_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+          }
+        } catch (_) {}
+        return [
+          {
+            author: "Monitoria",
+            text: "Revise os resumos na aba 📚 antes de encarar o Nível 4!",
+            time: "Hoje"
+          }
+        ];
+      }
+
+      function renderComments() {
+        const items = loadComments();
+        commentsFeed.innerHTML = items
+          .map(
+            (c) => `
+            <div class="comment-item">
+              <strong>${escapeHtml(c.author)}</strong>: ${escapeHtml(c.text)}
+              <span>${escapeHtml(c.time)}</span>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      commentForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const txt = commentInput.value.trim();
+        if (!txt) return;
+        const author = (playerNameInput.value.trim() || state.playerName || "Estudante").slice(0, 24);
+        const items = loadComments();
+        items.unshift({
+          author,
+          text: txt,
+          time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+        });
+        try {
+          localStorage.setItem(COMM_KEY, JSON.stringify(items.slice(0, 25)));
+        } catch (_) {}
+        commentInput.value = "";
+        renderComments();
+      });
+
+      // --- CONTROLE DA PARTIDA ---
+      levelSelector.querySelectorAll(".level-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          levelSelector.querySelectorAll(".level-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          state.startDiff = Number(chip.dataset.startDiff || 1);
+        });
+      });
+
+      btnSound.addEventListener("click", () => {
+        const on = SoundFX.toggle();
+        btnSound.textContent = on ? "🔊 Som" : "🔇 Mudo";
+      });
+
+      btnStart.addEventListener("click", () => {
+        const typed = playerNameInput.value.trim();
+        state.playerName = typed || "Explorador(a)";
+        startGame(state.startDiff);
+      });
+
+      function stopGame() {
+        state.running = false;
+        if (state.animId) {
+          cancelAnimationFrame(state.animId);
+          state.animId = null;
+        }
+      }
+
+      function startGame(startDiff) {
+        stopGame();
+        state.diff = startDiff;
+        state.score = 0;
+        state.streak = 0;
+        state.hp = 100;
+        state.solvedIds = new Set();
+        state.player.x = 560;
+        state.player.y = 340;
+        state.player.facing = 1;
+        state.player.walkPhase = 0;
+        state.activeCase = null;
+        state.running = true;
+
+        startScreen.style.display = "none";
+        studyScreen.classList.remove("active");
+        socialSection.style.display = "grid";
+        gameArena.classList.add("active");
+        hud.classList.add("active");
+        btnBackHomeTop.style.display = "inline-block";
+        hudPlayer.textContent = state.playerName;
+        updateHud();
+
+        loop();
+      }
+
+      function getCurrentCases() {
+        return CASES_BY_DIFF[state.diff] || CASES_BY_DIFF[1];
+      }
+
+      function updateHud() {
+        const hpClamped = Math.max(0, Math.min(100, state.hp));
+        hpBar.style.width = hpClamped + "%";
+        if (hpClamped > 60) {
+          hpBar.style.background = "linear-gradient(90deg, #22c55e, #4ade80)";
+        } else if (hpClamped > 30) {
+          hpBar.style.background = "linear-gradient(90deg, #f59e0b, #fbbf24)";
+        } else {
+          hpBar.style.background = "linear-gradient(90deg, #ef4444, #f87171)";
+        }
+        hpText.textContent = hpClamped + "%";
+        scoreText.textContent = state.score;
+
+        const cases = getCurrentCases();
+        const solvedInDiff = cases.filter((c) => state.solvedIds.has(c.id)).length;
+        progressText.textContent = `${solvedInDiff}/${cases.length}`;
+        difficultyBadge.textContent = `Dificuldade: Nível ${state.diff}`;
+
+        const names = {
+          1: "Nível 1 • Triagem Homeostática",
+          2: "Nível 2 • Fisiologia de Bancada & Práticas",
+          3: "Nível 3 • Investigação Clínica Integrada",
+          4: "Nível 4 • Colapso Multissistêmico"
+        };
+        sectorTitle.textContent = names[state.diff] || "Setor Ativo";
+      }
+
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        state.keys[k] = true;
+        if (
+          (k === "e" || k === " ") &&
+          state.running &&
+          gameArena.classList.contains("active") &&
+          !caseModal.classList.contains("open")
+        ) {
+          e.preventDefault();
+          tryInteract();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        state.keys[e.key.toLowerCase()] = false;
+      });
+
+      document.querySelectorAll(".dpad button").forEach((b) => {
+        const dir = b.dataset.dir;
+        b.addEventListener("pointerdown", () => (state.touchDir = dir));
+        b.addEventListener("pointerup", () => (state.touchDir = null));
+        b.addEventListener("pointerleave", () => (state.touchDir = null));
+      });
+
+      btnInteractMobile.addEventListener("click", () => {
+        if (state.running && gameArena.classList.contains("active") && !caseModal.classList.contains("open")) {
+          tryInteract();
+        }
+      });
+
+      function getNearestCase() {
+        const cases = getCurrentCases();
+        let best = null;
+        let bestDist = Infinity;
+        for (const c of cases) {
+          const d = Math.hypot(c.x - state.player.x, c.y - state.player.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
+        }
+        return bestDist <= 66 ? best : null;
+      }
+
+      function tryInteract() {
+        const target = getNearestCase();
+        if (target) openCaseModal(target);
+      }
+
+      function openCaseModal(c) {
+        state.activeCase = c;
+        state.answeredCurrent = false;
+        caseTag.textContent = `${c.sector} • Nível ${state.diff}`;
+        caseTitle.textContent = c.title;
+        caseScenario.textContent = c.scenario;
+        caseClues.innerHTML = c.clues.map((cl) => `<li>${escapeHtml(cl)}</li>`).join("");
+        caseFeedback.className = "feedback-box";
+        caseFeedback.textContent = "";
+        btnNextCase.style.display = "none";
+
+        caseOptions.innerHTML = "";
+        c.options.forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option-btn";
+          btn.textContent = optText;
+          btn.addEventListener("click", () => handleAnswer(idx, btn));
+          caseOptions.appendChild(btn);
+        });
+
+        caseModal.classList.add("open");
+      }
+
+      function handleAnswer(chosenIdx, clickedBtn) {
+        if (state.answeredCurrent || !state.activeCase) return;
+        state.answeredCurrent = true;
+        const c = state.activeCase;
+        const allBtns = caseOptions.querySelectorAll(".option-btn");
+        allBtns.forEach((b) => (b.disabled = true));
+
+        if (chosenIdx === c.correct) {
+          clickedBtn.classList.add("correct");
+          SoundFX.ok();
+          state.streak += 1;
+          const gained = 100 * state.diff + (state.streak - 1) * 25;
+          state.score += gained;
+          state.solvedIds.add(c.id);
+          caseFeedback.className = "feedback-box show ok";
+          caseFeedback.innerHTML = `<strong>Diagnóstico preciso! (+${gained} pts)</strong><br>${escapeHtml(c.explanation)}`;
+        } else {
+          clickedBtn.classList.add("wrong");
+          allBtns[c.correct].classList.add("correct");
+          SoundFX.err();
+          state.streak = 0;
+          const dmg = 18 + state.diff * 4;
+          state.hp = Math.max(0, state.hp - dmg);
+          caseFeedback.className = "feedback-box show err";
+          caseFeedback.innerHTML = `<strong>Desvio homeostático (-${dmg}% Homeostasia)</strong><br>${escapeHtml(c.explanation)}`;
+        }
+
+        updateHud();
+        btnNextCase.style.display = "inline-block";
+      }
+
+      btnCloseCase.addEventListener("click", () => {
+        caseModal.classList.remove("open");
+        state.activeCase = null;
+      });
+
+      btnNextCase.addEventListener("click", () => {
+        caseModal.classList.remove("open");
+        state.activeCase = null;
+
+        if (state.hp <= 0) {
+          finishRun(false);
+          return;
+        }
+
+        const cases = getCurrentCases();
+        const allDoneInLevel = cases.every((item) => state.solvedIds.has(item.id));
+        if (allDoneInLevel) {
+          if (state.diff < 4) {
+            state.diff += 1;
+            state.hp = Math.min(100, state.hp + 15);
+            state.player.x = 560;
+            state.player.y = 340;
+            updateHud();
+            sectorDesc.textContent = `Nível ${state.diff} liberado! +15% de Homeostasia restaurada.`;
+          } else {
+            finishRun(true);
+          }
+        }
+      });
+
+      function finishRun(victory) {
+        saveScore(state.playerName, state.diff, state.score);
+        showHomeMenu();
+        playerNameInput.focus();
+      }
+
+      // --- MOVIMENTAÇÃO E DESENHO DO LABORATÓRIO + AVATAR ---
+      function updateMovement() {
+        if (!gameArena.classList.contains("active") || caseModal.classList.contains("open")) {
+          state.player.moving = false;
+          return;
+        }
+
+        let dx = 0;
+        let dy = 0;
+
+        if (state.keys["w"] || state.keys["arrowup"] || state.touchDir === "up") dy -= 1;
+        if (state.keys["s"] || state.keys["arrowdown"] || state.touchDir === "down") dy += 1;
+        if (state.keys["a"] || state.keys["arrowleft"] || state.touchDir === "left") dx -= 1;
+        if (state.keys["d"] || state.keys["arrowright"] || state.touchDir === "right") dx += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          dx /= len;
+          dy /= len;
+          if (dx > 0.1) state.player.facing = 1;
+          if (dx < -0.1) state.player.facing = -1;
+
+          state.player.x = Math.max(46, Math.min(canvas.width - 46, state.player.x + dx * state.player.speed));
+          state.player.y = Math.max(54, Math.min(canvas.height - 46, state.player.y + dy * state.player.speed));
+          state.player.moving = true;
+          state.player.walkPhase += 0.24;
+          if (state.pulseTick % 14 === 0) SoundFX.step();
+        } else {
+          state.player.moving = false;
+        }
+
+        const near = getNearestCase();
+        if (near) {
+          const status = state.solvedIds.has(near.id) ? "Concluído (clique E para revisar)" : "Pressione E para investigar";
+          sectorDesc.textContent = `Terminal próximo: ${near.label} (${near.sector}) — ${status}`;
+        } else {
+          sectorDesc.textContent = "Explore as 4 alas do laboratório e aproxime-se de um terminal pulsante.";
+        }
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawLabRooms() {
+        // Piso base do laboratório
+        ctx.fillStyle = "#070e1c";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Grade de piso técnico
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+
+        // 4 Salas / Alas Fisiológicas Amplas
+        const rooms = [
+          { x: 34, y: 34, w: 455, h: 265, title: "ALA I • NEUROENDÓCRINO", accent: "rgba(34, 211, 238, 0.25)" },
+          { x: 631, y: 34, w: 455, h: 265, title: "ALA II • PERPETUAÇÃO", accent: "rgba(244, 114, 182, 0.25)" },
+          { x: 34, y: 381, w: 455, h: 265, title: "ALA III • CARDIOPULMONAR", accent: "rgba(251, 113, 133, 0.25)" },
+          { x: 631, y: 381, w: 455, h: 265, title: "ALA IV • DIGESTÓRIO & RENAL", accent: "rgba(52, 211, 153, 0.25)" }
+        ];
+
+        for (const r of rooms) {
+          drawRoundedRect(r.x, r.y, r.w, r.h, 18);
+          ctx.fillStyle = "rgba(15, 26, 48, 0.86)";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = r.accent;
+          ctx.stroke();
+
+          // Bancada decorativa no canto da sala
+          drawRoundedRect(r.x + 18, r.y + 42, 110, 26, 6);
+          ctx.fillStyle = "rgba(30, 48, 82, 0.9)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Monitores na bancada
+          ctx.fillStyle = "#22d3ee";
+          ctx.fillRect(r.x + 30, r.y + 49, 22, 12);
+          ctx.fillStyle = "#a855f7";
+          ctx.fillRect(r.x + 62, r.y + 49, 22, 12);
+
+          // Rótulo da ala
+          ctx.fillStyle = "rgba(190, 212, 240, 0.72)";
+          ctx.font = "700 11px Segoe UI, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(r.title, r.x + 18, r.y + 24);
+        }
+
+        // Corredores centrais iluminados
+        ctx.fillStyle = "rgba(22, 37, 66, 0.65)";
+        ctx.fillRect(489, 130, 142, 420);
+        ctx.fillRect(210, 299, 700, 82);
+
+        // Linhas guia no piso dos corredores
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.moveTo(560, 140);
+        ctx.lineTo(560, 540);
+        ctx.moveTo(220, 340);
+        ctx.lineTo(900, 340);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Núcleo Central de Homeostasia
+        ctx.beginPath();
+        ctx.arc(560, 340, 56, 0, Math.PI * 2);
+        ctx.fillStyle = "#0f1c34";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#22d3ee";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(560, 340, 44, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.5)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#eef4ff";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CENTRAL", 560, 336);
+        ctx.fillStyle = "#22d3ee";
+        ctx.fillText("HOMEOSTASE", 560, 350);
+      }
+
+      function drawTerminals() {
+        const cases = getCurrentCases();
+        const pulse = Math.sin(state.pulseTick * 0.08) * 4;
+
+        for (const c of cases) {
+          const done = state.solvedIds.has(c.id);
+          const radius = 24 + (done ? 0 : pulse * 0.45);
+
+          // Halo energético
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, radius + 11, 0, Math.PI * 2);
+          ctx.fillStyle = done ? "rgba(34, 197, 94, 0.14)" : "rgba(34, 211, 238, 0.16)";
+          ctx.fill();
+
+          // Base do terminal
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = done ? "#16a34a" : c.color;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#eef4ff";
+          ctx.stroke();
+
+          ctx.fillStyle = "#060b14";
+          ctx.font = "800 14px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(done ? "✓" : "!", c.x, c.y + 5);
+
+          // Placa de identificação abaixo do terminal
+          ctx.fillStyle = "rgba(8, 15, 29, 0.85)";
+          drawRoundedRect(c.x - 58, c.y + radius + 6, 116, 20, 6);
+          ctx.fill();
+
+          ctx.fillStyle = "#eef4ff";
+          ctx.font = "600 11px Segoe UI, sans-serif";
+          ctx.fillText(c.label, c.x, c.y + radius + 20);
+        }
+      }
+
+      function drawAvatar() {
+        const { x, y, facing, walkPhase, moving } = state.player;
+        const bob = moving ? Math.abs(Math.sin(walkPhase)) * 3 : 0;
+        const legSwing = moving ? Math.sin(walkPhase) * 5 : 0;
+
+        ctx.save();
+        ctx.translate(x, y - bob);
+
+        // Sombra no chão do laboratório
+        ctx.beginPath();
+        ctx.ellipse(0, 22 + bob, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fill();
+
+        // Mochila / Cilindro de O2 nas costas
+        const packX = facing === 1 ? -17 : 9;
+        drawRoundedRect(packX, -8, 8, 20, 4);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+        ctx.strokeStyle = "#082f49";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Pernas animadas
+        ctx.fillStyle = "#1e293b";
+        drawRoundedRect(-9, 12 + legSwing * 0.4, 7, 10, 3);
+        ctx.fill();
+        drawRoundedRect(2, 12 - legSwing * 0.4, 7, 10, 3);
+        ctx.fill();
+
+        // Corpo / Jaleco Científico
+        drawRoundedRect(-13, -14, 26, 28, 11);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "#0ea5e9";
+        ctx.stroke();
+
+        // Detalhe da gola/jaleco
+        ctx.beginPath();
+        ctx.moveTo(0, -1);
+        ctx.lineTo(0, 13);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Visor estilo explorador / Among Us
+        const visorX = facing === 1 ? -2 : -11;
+        drawRoundedRect(visorX, -10, 15, 9, 4.5);
+        ctx.fillStyle = "#22d3ee";
+        ctx.fill();
+        ctx.strokeStyle = "#0369a1";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Brilho no visor
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.fillRect(visorX + 3, -8, 6, 2.5);
+
+        // Crachá / Nome acima do avatar
+        ctx.fillStyle = "rgba(8, 15, 29, 0.82)";
+        const tagW = Math.max(54, state.playerName.length * 7 + 16);
+        drawRoundedRect(-tagW / 2, -34, tagW, 16, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "#eef4ff";
+        ctx.font = "600 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.playerName, 0, -23);
+
+        ctx.restore();
+      }
+
+      function loop() {
+        if (!state.running) return;
+        state.pulseTick += 1;
+        updateMovement();
+        drawLabRooms();
+        drawTerminals();
+        drawAvatar();
+        state.animId = requestAnimationFrame(loop);
+      }
+
+      // Inicialização
+      renderRanking();
+      renderComments();
+      renderStudyCards();
+    })();
+  </script>
+</body>
+</html>
